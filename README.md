@@ -13,7 +13,7 @@ EXPLICACION DEL PORQUE USAMOS SHAREDPREFERENCES:
 En escenarios donde la app necesita velocidad de acceso sin flujos reactivos, SharedPreferences es más eficiente.
 
 ## Resumen técnico
-# 📈 Resumen técnico: SharedPreferences vs DataStore
+# Resumen técnico: SharedPreferences vs DataStore
 
 | Característica      | SharedPreferences                       | DataStore                                           |
 |--------------------|----------------------------------------|---------------------------------------------------|

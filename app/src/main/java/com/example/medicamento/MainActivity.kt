@@ -1,159 +1,112 @@
 package com.example.medicamento
 
+import android.content.Context
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-
-import android.content.Context
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.text.input.KeyboardType
-import com.example.medicamento.ui.theme.MedicamentoTheme
-
-// Modelo de datos
-data class Medicamento(
-    val nombre: String,
-    val hora: String,
-    val dosis: String,
-    val frecuencia: String
-)
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.medicamento.data.local.Medication
+import com.example.medicamento.ui.viewmodel.MedicationViewModel
 
 class MainActivity : ComponentActivity() {
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val sharedPreferences = getSharedPreferences("config", Context.MODE_PRIVATE)
-        val savedFontSize = sharedPreferences.getFloat("font_size", 18f)
-
         setContent {
-            MedicamentoTheme {
-                AppContent(sharedPreferences, savedFontSize)
-            }
+            MedicationApp(this)
         }
     }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AppContent(sharedPreferences: android.content.SharedPreferences, initialFontSize: Float) {
-    var nombre by remember { mutableStateOf("") }
-    var hora by remember { mutableStateOf("") }
-    var dosis by remember { mutableStateOf("") }
-    var frecuencia by remember { mutableStateOf("") }
-    var fontSize by remember { mutableFloatStateOf(initialFontSize) }
-
-    val medicamentos = remember { mutableStateListOf<Medicamento>() }
-
-    // Guardar en SharedPreferences cada vez que se cambia el tamaño
-    LaunchedEffect(fontSize) {
-        sharedPreferences.edit().putFloat("font_size", fontSize).apply()
+fun MedicationApp(context: Context, viewModel: MedicationViewModel = viewModel()) {
+    var fontSize by remember {
+        mutableFloatStateOf(getSavedFontSize(context))
     }
+
+    var name by remember { mutableStateOf("") }
+    var dose by remember { mutableStateOf("") }
+    var day by remember { mutableStateOf("") }
+    var time by remember { mutableStateOf("") }
+    var freq by remember { mutableStateOf("") }
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text("Recordatorio de Medicamentos", fontSize = fontSize.sp) }
-            )
-        }
-    ) { padding ->
-        Column(
-            modifier = Modifier
-                .padding(padding)
-                .padding(16.dp)
-                .fillMaxSize(),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
+            TopAppBar(title = { Text("Recordatorio de Medicamentos") })
+        },
+        content = { padding ->
+            Column(
+                modifier = Modifier
+                    .padding(padding)
+                    .padding(16.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                // Barra de ajuste de tamaño
+                Text(
+                    "Tamaño de fuente: ${fontSize.toInt()}",
+                    fontSize = fontSize.sp,
+                    fontWeight = FontWeight.Bold
+                )
+                Slider(
+                    value = fontSize,
+                    onValueChange = {
+                        fontSize = it
+                        saveFontSize(context, it)
+                    },
+                    valueRange = 12f..40f,
+                    modifier = Modifier.padding(vertical = 8.dp)
+                )
 
-            // ---------- Entradas ----------
-            OutlinedTextField(
-                value = nombre,
-                onValueChange = { nombre = it },
-                label = { Text("Nombre del medicamento", fontSize = fontSize.sp) },
-                modifier = Modifier.fillMaxWidth()
-            )
+                OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text("Nombre") })
+                OutlinedTextField(value = dose, onValueChange = { dose = it }, label = { Text("Dosis") })
+                OutlinedTextField(value = day, onValueChange = { day = it }, label = { Text("Día") })
+                OutlinedTextField(value = time, onValueChange = { time = it }, label = { Text("Hora") })
+                OutlinedTextField(value = freq, onValueChange = { freq = it }, label = { Text("Frecuencia") })
 
-            OutlinedTextField(
-                value = hora,
-                onValueChange = { hora = it },
-                label = { Text("Hora", fontSize = fontSize.sp) },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                modifier = Modifier.fillMaxWidth()
-            )
+                Spacer(modifier = Modifier.height(10.dp))
 
-            OutlinedTextField(
-                value = dosis,
-                onValueChange = { dosis = it },
-                label = { Text("Dosis", fontSize = fontSize.sp) },
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            OutlinedTextField(
-                value = frecuencia,
-                onValueChange = { frecuencia = it },
-                label = { Text("Frecuencia (ej. cada 8h)", fontSize = fontSize.sp) },
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            // ---------- Botón ----------
-            Button(onClick = {
-                if (nombre.isNotEmpty() && hora.isNotEmpty()) {
-                    medicamentos.add(Medicamento(nombre, hora, dosis, frecuencia))
-                    nombre = ""
-                    hora = ""
-                    dosis = ""
-                    frecuencia = ""
-                }
-            }) {
-                Text("Registrar", fontSize = fontSize.sp)
-            }
-
-            Spacer(modifier = Modifier.height(24.dp))
-
-            // ---------- Slider de tamaño ----------
-            Text("Ajustar tamaño de texto: ${fontSize.toInt()} sp", fontSize = fontSize.sp)
-            Slider(
-                value = fontSize,
-                onValueChange = { fontSize = it },
-                valueRange = 12f..36f,
-                modifier = Modifier.padding(horizontal = 16.dp)
-            )
-
-            Spacer(modifier = Modifier.height(20.dp))
-
-            // ---------- Lista ----------
-            Text("Medicamentos Registrados", fontSize = fontSize.sp)
-            LazyColumn {
-                items(medicamentos) { med ->
-                    Card(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 6.dp),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
-                    ) {
-                        Column(modifier = Modifier.padding(8.dp)) {
-                            Text("💊 ${med.nombre}", fontSize = fontSize.sp)
-                            Text("⏰ Hora: ${med.hora}", fontSize = fontSize.sp)
-                            Text("💧 Dosis: ${med.dosis}", fontSize = fontSize.sp)
-                            Text("🔁 Frecuencia: ${med.frecuencia}", fontSize = fontSize.sp)
-                        }
+                Button(onClick = {
+                    if (name.isNotEmpty()) {
+                        viewModel.addMedication(Medication(name = name, dose = dose, day = day, time = time, frequency = freq))
+                        name = ""
+                        dose = ""
+                        day = ""
+                        time = ""
+                        freq = ""
                     }
+                }) {
+                    Text("Registrar medicamento", fontSize = fontSize.sp)
+                }
+
+                Spacer(modifier = Modifier.height(16.dp))
+                Text("Medicamentos registrados:", fontSize = (fontSize + 2).sp, fontWeight = FontWeight.Bold)
+
+                val meds = viewModel.medications.collectAsState().value
+                meds.forEach {
+                    Text("- ${it.name}: ${it.dose} (${it.day} ${it.time}) cada ${it.frequency}", fontSize = fontSize.sp)
                 }
             }
         }
-    }
+    )
 }
+
+fun saveFontSize(context: Context, size: Float) {
+    context.getSharedPreferences("settings", Context.MODE_PRIVATE)
+        .edit()
+        .putFloat("font_size", size)
+        .apply()
+}
+
+fun getSavedFontSize(context: Context): Float {
+    return context.getSharedPreferences("settings", Context.MODE_PRIVATE)
+        .getFloat("font_size", 18f)
+}
+
